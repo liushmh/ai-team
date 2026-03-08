@@ -5,6 +5,7 @@ from __future__ import annotations
 from pathlib import Path
 
 from ai_team.exceptions import ContextLoadError
+from ai_team.schema import ProjectContext
 
 # Files created by `ai-team init` under ai/
 _SCAFFOLD_DOCS = {
@@ -68,3 +69,51 @@ def init_ai_directory(repo_root: Path) -> dict[str, bool]:
             results[rel] = True
 
     return results
+
+
+def _read_doc(path: Path) -> str:
+    """Read a markdown doc file, returning empty string if missing."""
+    if path.exists():
+        return path.read_text(encoding="utf-8")
+    return ""
+
+
+def load_context(repo_root: Path) -> ProjectContext:
+    """Load the full project context from ai/ directory.
+
+    Reads docs, agents, and non-archived memory entries. Gracefully handles
+    missing ai/ directory or ai/.vectordb/ — neither is an error.
+
+    Raises:
+        ContextLoadError: if repo_root is not a valid directory.
+    """
+    if not repo_root.is_dir():
+        raise ContextLoadError(f"Repository root not found: {repo_root}")
+
+    ai_root = repo_root / "ai"
+
+    # Load doc files
+    requirements = _read_doc(ai_root / "requirements.md")
+    architecture = _read_doc(ai_root / "architecture.md")
+    api_design = _read_doc(ai_root / "api-design.md")
+    db_schema = _read_doc(ai_root / "db-schema.md")
+    standards = _read_doc(ai_root / "coding-standards.md")
+
+    # Load agents (empty list if ai/agents/ missing)
+    from ai_team.registry import list_agents
+    agents = list_agents(repo_root)
+
+    # Load non-archived memory (empty list if ai/memory/ missing)
+    from ai_team.memory import list_entries
+    memory = list_entries(repo_root)
+
+    # ai/.vectordb/ absence is not an error — vector DB is optional
+    return ProjectContext(
+        requirements=requirements,
+        architecture=architecture,
+        api_design=api_design,
+        db_schema=db_schema,
+        standards=standards,
+        agents=agents,
+        memory=memory,
+    )

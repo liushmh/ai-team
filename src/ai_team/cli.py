@@ -6,7 +6,7 @@ import click
 
 from ai_team import __version__
 from ai_team.exceptions import ContextLoadError, SchemaValidationError
-from ai_team.loader import find_repo_root, init_ai_directory
+from ai_team.loader import find_repo_root, init_ai_directory, load_context
 from ai_team.memory import add as memory_add
 from ai_team.memory import archive as memory_archive
 from ai_team.memory import list_entries as memory_list
@@ -50,7 +50,21 @@ def init_cmd(path: str) -> None:
 @click.option("--json", "as_json", is_flag=True, help="Output machine-readable JSON")
 def load_cmd(as_json: bool) -> None:
     """Load full project context and output to stdout."""
-    click.echo("Not yet implemented — coming in #6")
+    try:
+        repo_root = find_repo_root()
+    except ContextLoadError as e:
+        click.echo(f"Error: {e}", err=True)
+        sys.exit(1)
+
+    ctx = load_context(repo_root)
+
+    if as_json:
+        click.echo(ctx.model_dump_json(indent=2))
+    else:
+        click.echo(f"Repository: {repo_root}")
+        click.echo(f"Agents:     {len(ctx.agents)}")
+        click.echo(f"Memory:     {len(ctx.memory)} active entries")
+        click.echo(f"Docs:       requirements, architecture, api-design, db-schema, coding-standards")
 
 
 @cli.group("agent")
