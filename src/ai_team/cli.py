@@ -7,6 +7,9 @@ import click
 from ai_team import __version__
 from ai_team.exceptions import ContextLoadError, SchemaValidationError
 from ai_team.loader import find_repo_root, init_ai_directory
+from ai_team.memory import add as memory_add
+from ai_team.memory import archive as memory_archive
+from ai_team.memory import list_entries as memory_list
 from ai_team.registry import add_agent, get_agent, list_agents
 
 
@@ -128,6 +131,68 @@ def agent_get(name: str) -> None:
 @cli.group("memory")
 def memory_group() -> None:
     """Manage long-term memory entries."""
+
+
+@memory_group.command("add")
+@click.option("--type", "entry_type", required=True,
+              type=click.Choice(["decision", "bug", "incident", "lesson", "pattern"]),
+              help="Memory entry type")
+@click.option("--agent", required=True, help="Agent name writing this memory")
+@click.option("--content", required=True, help="Memory content (Markdown)")
+@click.option("--tags", default="", help="Comma-separated tags")
+def memory_add_cmd(entry_type: str, agent: str, content: str, tags: str) -> None:
+    """Add a new long-term memory entry."""
+    try:
+        repo_root = find_repo_root()
+    except ContextLoadError as e:
+        click.echo(f"Error: {e}", err=True)
+        sys.exit(1)
+
+    tag_list = [t.strip() for t in tags.split(",") if t.strip()]
+    entry = memory_add(repo_root, entry_type, agent, content, tag_list)
+    click.echo(f"✓ Memory entry added [{entry.type}] by {entry.agent}")
+
+
+@memory_group.command("list")
+@click.option("--type", "entry_type", default=None,
+              type=click.Choice(["decision", "bug", "incident", "lesson", "pattern"]),
+              help="Filter by type")
+@click.option("--tag", default=None, help="Filter by tag")
+def memory_list_cmd(entry_type: str | None, tag: str | None) -> None:
+    """List non-archived memory entries."""
+    try:
+        repo_root = find_repo_root()
+    except ContextLoadError as e:
+        click.echo(f"Error: {e}", err=True)
+        sys.exit(1)
+
+    entries = memory_list(repo_root, type=entry_type, tag=tag)
+    if not entries:
+        click.echo("No memory entries found.")
+        return
+    for entry in entries:
+        tags_str = f" [{', '.join(entry.tags)}]" if entry.tags else ""
+        click.echo(f"  [{entry.type}] {entry.agent}{tags_str}")
+        preview = entry.content[:80].replace("\n", " ")
+        click.echo(f"    {preview}")
+
+
+@memory_group.command("archive")
+@click.argument("slug")
+def memory_archive_cmd(slug: str) -> None:
+    """Archive a memory entry (sets archived=true, file is kept)."""
+    try:
+        repo_root = find_repo_root()
+    except ContextLoadError as e:
+        click.echo(f"Error: {e}", err=True)
+        sys.exit(1)
+
+    try:
+        memory_archive(repo_root, slug)
+        click.echo(f"✓ Memory entry '{slug}' archived.")
+    except KeyError as e:
+        click.echo(f"Error: {e}", err=True)
+        sys.exit(1)
 
 
 if __name__ == "__main__":
