@@ -142,6 +142,7 @@ src/ai_team/
 
 ## Sprint Status
 
-- **Sprint 1**: 8 issues defined, not yet started. Issues in `CC_Doc/tasks/sprint-1-issues.md`.
+- **Sprint 1**: ✅ COMPLETE — 8/8 issues done. 74 tests, 85% coverage, load < 2s. Not yet pushed to remote.
+  - Key files: `src/ai_team/{schema,exceptions,loader,registry,memory,cli}.py`
 - **Sprint 2**: Scope defined in sprint-plan.md. Issues not yet broken down.
 - **Sprint 3**: Scope defined in sprint-plan.md. Issues not yet broken down.
